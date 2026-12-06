@@ -418,7 +418,7 @@ function AdminOverview({ a }: { a: AdminData }) {
               </span>
               <div>
                 <p className="font-extrabold">Clinic plan</p>
-                <p className="text-sm text-cocoa-600">₱30,000 / year · pilot (prototype — no billing)</p>
+                <p className="text-sm text-cocoa-600">₱1,500 / month · pilot (prototype — no billing)</p>
                 <Link href="/clinic/plan" className="mt-2 inline-block text-sm font-bold text-cocoa-700 hover:underline">
                   View plan &amp; bulk orders →
                 </Link>

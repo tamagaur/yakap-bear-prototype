@@ -5,7 +5,7 @@ import { Home, Power, VolumeX } from "lucide-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
-import { BearFigure, type LedColor } from "@/components/bear/bear-figure";
+import { BearFigure, type CompanionSpecies, type LedColor } from "@/components/bear/bear-figure";
 import { DemoPanel } from "@/components/bear/demo-panel";
 import { DeviceChips } from "@/components/bear/device-chips";
 import { DoseCard } from "@/components/bear/dose-card";
@@ -70,6 +70,7 @@ function BearSimulator() {
   const bear = useBearDevice({ startOffline: params.get("scenario") === "offline" });
   const { view, state } = bear;
   const [holding, setHolding] = useState(false);
+  const [species, setSpecies] = useState<CompanionSpecies>("bear");
   const showDose = state?.activeDose ?? state?.nextDose ?? null;
   const nickname = state?.patient.nickname ?? bear.device?.patientNickname ?? "the patient";
 
@@ -140,7 +141,7 @@ function BearSimulator() {
                     className="absolute top-1/2 left-1/2 aspect-square w-[150%] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[radial-gradient(circle,#fffaf0_0,#fff6e0_52%,rgb(255_246_224/0)_70%)]"
                     aria-hidden
                   />
-                  <BearFigure mood={view.mood} led={view.led} shakeKey={bear.shakeKey} className="relative w-full" />
+                  <BearFigure species={species} mood={view.mood} led={view.led} shakeKey={bear.shakeKey} className="relative w-full" />
                   <PawButton
                     className="absolute -right-12 bottom-0 mobile:-right-14"
                     disabled={!state}
@@ -152,10 +153,15 @@ function BearSimulator() {
                   />
                 </div>
 
-                <p className="mt-5 inline-flex items-center gap-2 rounded-full bg-white/70 px-3 py-1 text-body-sm font-semibold text-cocoa-700">
-                  <span className={clsx("size-2 rounded-full", LIGHT[view.led].dot)} aria-hidden />
-                  {LIGHT[view.led].text}
-                </p>
+                <div className="mt-5 flex flex-wrap items-center justify-center gap-2">
+                  <p className="inline-flex items-center gap-2 rounded-full bg-white/70 px-3 py-1 text-body-sm font-semibold text-cocoa-700">
+                    <span className={clsx("size-2 rounded-full", LIGHT[view.led].dot)} aria-hidden />
+                    {LIGHT[view.led].text}
+                  </p>
+                  <span className="rounded-full bg-white/70 px-3 py-1 text-body-sm font-semibold text-cocoa-700">
+                    Cover: {species === "bear" ? "Yakap Bear" : species === "dog" ? "Dog (Year 2)" : "Cat (Year 2)"} · shared pod
+                  </span>
+                </div>
 
                 <div className="mt-4 w-full max-w-[620px]">
                   <DoseCard dose={showDose} kind={state?.activeDose ? "current" : "next"} />
@@ -208,6 +214,8 @@ function BearSimulator() {
             log={bear.log}
             onClearLog={bear.clearLog}
             patientNickname={nickname}
+            species={species}
+            onSpecies={setSpecies}
           />
         </aside>
       </main>

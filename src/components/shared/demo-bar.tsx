@@ -12,7 +12,7 @@ export function DemoBar({ tone = "light" }: { tone?: "light" | "dark" }) {
   return (
     <div
       className={clsx(
-        "flex items-center justify-between gap-3 px-4 py-1.5 text-xs font-bold",
+        "no-print flex items-center justify-between gap-3 px-4 py-1.5 text-xs font-bold",
         tone === "light" ? "bg-cocoa-900 text-cream-100" : "bg-cocoa-950 text-cream-200",
       )}
     >

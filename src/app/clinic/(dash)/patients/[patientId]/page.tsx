@@ -229,7 +229,7 @@ function Detail() {
     <div>
       <Link
         href="/clinic/patients"
-        className="mb-4 inline-flex items-center gap-1.5 text-sm font-bold text-cocoa-600 hover:text-cocoa-900"
+        className="no-print mb-4 inline-flex items-center gap-1.5 text-sm font-bold text-cocoa-600 hover:text-cocoa-900"
       >
         <ArrowLeft className="size-4" aria-hidden /> All patients
       </Link>
@@ -251,10 +251,14 @@ function Detail() {
             </span>
           </span>
         }
-        action={<ExportButtons patientId={d.id} from={filters.from} to={filters.to} onExported={setToast} />}
+        action={
+          <div className="no-print">
+            <ExportButtons patientId={d.id} from={filters.from} to={filters.to} onExported={setToast} />
+          </div>
+        }
       />
       {toast && (
-        <Notice tone={toast.includes("failed") ? "error" : "success"} className="mb-4">
+        <Notice tone={toast.includes("failed") ? "error" : "success"} className="no-print mb-4">
           {toast}
         </Notice>
       )}
@@ -265,7 +269,7 @@ function Detail() {
         onChange={setTab}
         label="Patient record"
         idPrefix="patient-tab"
-        className="mb-5"
+        className="no-print mb-5"
       />
 
       {tab === "overview" && (
@@ -474,6 +478,7 @@ function Detail() {
                 <Button
                   variant="primary"
                   size="sm"
+                  className="no-print"
                   loading={printingSheet}
                   icon={<Printer className="size-4" aria-hidden />}
                   onClick={printOnScreenSheet}
@@ -583,6 +588,10 @@ function Detail() {
                   </div>
                 </>
               )}
+              <p className="hidden border-t border-line pt-3 text-xs text-muted print:block">
+                Self-reported by 3-second paw hold on the Yakap Bear (no microphone). Academic prototype — fictional
+                data. Audited as PRINT_CHECKUP.
+              </p>
             </div>
           </Card>
         </div>

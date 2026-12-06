@@ -3,6 +3,7 @@
 import clsx from "clsx";
 import { BatteryLow, FastForward, RotateCcw, SkipForward, TriangleAlert, Wifi, WifiOff } from "lucide-react";
 import { useState } from "react";
+import type { CompanionSpecies } from "@/components/bear/bear-figure";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { Select } from "@/components/ui/form";
@@ -11,6 +12,12 @@ import { Switch } from "@/components/ui/switch";
 import type { ConsoleEntry, ConsoleKind } from "@/hooks/use-bear-device";
 import type { ClockAction, DemoDeviceDTO } from "@/lib/contracts/demo";
 import { WEEKDAYS, formatTime, manilaWeekday } from "@/lib/time";
+
+const COVERS: { id: CompanionSpecies; label: string }[] = [
+  { id: "bear", label: "Bear (Launch)" },
+  { id: "dog", label: "Dog cover" },
+  { id: "cat", label: "Cat cover" },
+];
 
 const KIND: Record<ConsoleKind, { label: string; className: string }> = {
   ok: { label: "Logged", className: "text-taken-ink" },
@@ -36,6 +43,8 @@ export function DemoPanel({
   log,
   onClearLog,
   patientNickname,
+  species,
+  onSpecies,
 }: {
   simNow: Date | null;
   devices: DemoDeviceDTO[];
@@ -51,6 +60,8 @@ export function DemoPanel({
   log: ConsoleEntry[];
   onClearLog: () => void;
   patientNickname: string;
+  species: CompanionSpecies;
+  onSpecies: (s: CompanionSpecies) => void;
 }) {
   const [busy, setBusy] = useState<string | null>(null);
   const [confirmReset, setConfirmReset] = useState(false);
@@ -157,6 +168,27 @@ export function DemoPanel({
               </option>
             ))}
           </Select>
+        </div>
+        <div>
+          <p className="text-body text-muted">Zip-off plush cover (shared electronics pod)</p>
+          <div className="mt-1.5 grid grid-cols-3 gap-1.5 rounded-xl bg-cream p-1" role="group" aria-label="Plush cover preview">
+            {COVERS.map((c) => (
+              <button
+                key={c.id}
+                type="button"
+                onClick={() => onSpecies(c.id)}
+                className={clsx(
+                  "rounded-lg px-2 py-2 text-xs font-extrabold transition-colors",
+                  species === c.id ? "bg-cocoa text-paper shadow-card" : "text-cocoa-700 hover:bg-white/70",
+                )}
+              >
+                {c.label}
+              </button>
+            ))}
+          </div>
+          <p className="mt-1.5 text-body-sm text-muted">
+            Year 2 roadmap: Dog &amp; Cat washable covers fit around the exact same Yakap electronics pod.
+          </p>
         </div>
       </div>
 

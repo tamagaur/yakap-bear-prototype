@@ -141,8 +141,8 @@ export default function LauncherPage() {
                 </h2>
               </div>
               <p className="max-w-[520px] text-body-lg text-muted">
-                A student-led concept from the Philippines for maintenance medication routines, family reassurance, and
-                more useful check-ups.
+                A student-led concept from UST for adult outpatient psychiatry &amp; clinical-psychology care in Metro
+                Manila — helping maintenance routines, family reassurance, and more useful check-ups.
               </p>
             </Reveal>
 
@@ -159,26 +159,42 @@ export default function LauncherPage() {
             </div>
 
             <Reveal className="mt-5 grid divide-y divide-line rounded-soft border border-line bg-paper shadow-card tablet:grid-cols-3 tablet:divide-x tablet:divide-y-0">
-              <PlanCell icon={<BearMark className="size-5" />} eyebrow="Starter" title="One-time bear purchase">
-                Includes the family app and 6 months of SMS alerts.
+              <PlanCell
+                icon={<BearMark className="size-5" />}
+                eyebrow="Starter"
+                title={
+                  <>
+                    ₱4,990 <span className="text-body-sm font-medium text-muted">one-time bear bundle</span>
+                  </>
+                }
+              >
+                Includes the bear, family app, 6 months of SMS alerts, and a 1-year warranty.
               </PlanCell>
-              <PlanCell icon={<Users className="size-5" aria-hidden />} eyebrow="Optional" title="Family plan">
-                Continue alerts after the included period.
+              <PlanCell
+                icon={<Users className="size-5" aria-hidden />}
+                eyebrow="Optional"
+                title={
+                  <>
+                    ₱149 <span className="text-body-sm font-medium text-muted">/ month · Family plan</span>
+                  </>
+                }
+              >
+                Continue SMS alerts and dose history after the included 6 months.
               </PlanCell>
               <PlanCell
                 icon={<Hospital className="size-5" aria-hidden />}
                 eyebrow="Clinic plan"
                 title={
                   <>
-                    ₱30,000 <span className="text-body-sm font-medium text-muted">/ year · prototype reference</span>
+                    ₱1,500 <span className="text-body-sm font-medium text-muted">/ month · prototype reference</span>
                   </>
                 }
               >
-                Consented insights, audit tools, and bulk-order lending.
+                Consented insights, audit tools, and bulk lending packs (₱4,491 / bear for 5+).
               </PlanCell>
             </Reveal>
             <p className="mt-5 text-center text-body-sm text-muted">
-              Add-ons: spare washable covers · extended warranty · bulk orders for clinic lending programs
+              Add-ons (₱399): spare washable covers · extended warranty · bulk orders for outpatient clinic lending
             </p>
           </div>
         </section>

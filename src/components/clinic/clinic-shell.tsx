@@ -1,29 +1,42 @@
 "use client";
 
 import clsx from "clsx";
-import { BadgePercent, LayoutDashboard, LogOut, Menu, ScrollText, Users, X } from "lucide-react";
+import { ArrowLeftRight, BadgePercent, LayoutDashboard, LogOut, Menu, ScrollText, Users, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { type ReactNode, useEffect, useState } from "react";
+import { useSWRConfig } from "swr";
 import { DemoBar } from "@/components/shared/demo-bar";
 import { Logo } from "@/components/shared/logo";
 import { SkeletonPage } from "@/components/ui/spinner";
 import { useClinicUser } from "@/hooks/use-clinic-user";
+import { useSimClock } from "@/hooks/use-sim-clock";
 import { apiFetch } from "@/lib/api-client";
+import { DEMO_PASSWORD } from "@/lib/contracts/demo";
 
-const NAV = [
-  { href: "/clinic", label: "Dashboard", icon: LayoutDashboard, admin: false, exact: true },
-  { href: "/clinic/patients", label: "Patients", icon: Users, admin: false, exact: false },
-  { href: "/clinic/audit", label: "Audit log", icon: ScrollText, admin: true, exact: false },
-  { href: "/clinic/plan", label: "Clinic plan", icon: BadgePercent, admin: false, exact: false },
+const NAV: {
+  href: string;
+  label: string;
+  icon: typeof LayoutDashboard;
+  adminOnly?: boolean;
+  clinicianOnly?: boolean;
+  exact: boolean;
+}[] = [
+  { href: "/clinic", label: "Dashboard", icon: LayoutDashboard, exact: true },
+  { href: "/clinic/patients", label: "Patients", icon: Users, clinicianOnly: true, exact: false },
+  { href: "/clinic/audit", label: "Audit log", icon: ScrollText, adminOnly: true, exact: false },
+  { href: "/clinic/plan", label: "Clinic plan", icon: BadgePercent, exact: false },
 ];
 
 /** Clinic dashboard shell (task D7): sidebar, header, role-aware navigation. */
 export function ClinicShell({ children }: { children: ReactNode }) {
   const { user, loaded, error } = useClinicUser();
+  const { demoMode } = useSimClock(30_000);
+  const { mutate } = useSWRConfig();
   const router = useRouter();
   const pathname = usePathname();
   const [menuOpen, setMenuOpen] = useState(false);
+  const [switchingRole, setSwitchingRole] = useState(false);
 
   // The session cookie no longer maps to a user (e.g. expired or removed):
   // clear it first so the login page doesn't bounce straight back here.
@@ -40,7 +53,25 @@ export function ClinicShell({ children }: { children: ReactNode }) {
   };
 
   const isAdmin = user?.role === "CLINIC_ADMIN";
-  const nav = NAV.filter((n) => !n.admin || isAdmin);
+  const nav = NAV.filter((n) => (!n.adminOnly || isAdmin) && (!n.clinicianOnly || !isAdmin));
+
+  const switchDemoRole = async () => {
+    if (switchingRole) return;
+    setSwitchingRole(true);
+    try {
+      const targetEmail = isAdmin ? "doctor@yakap.demo" : "admin@yakap.demo";
+      await apiFetch("/api/auth/login", {
+        json: { email: targetEmail, password: DEMO_PASSWORD, area: "clinic" },
+      });
+      await mutate(() => true, undefined, { revalidate: true });
+      if ((isAdmin && pathname.startsWith("/clinic/audit")) || (!isAdmin && pathname.startsWith("/clinic/patients"))) {
+        router.replace("/clinic");
+      }
+      setMenuOpen(false);
+    } finally {
+      setSwitchingRole(false);
+    }
+  };
 
   const sidebar = (
     <nav className="flex h-full flex-col gap-1 p-4" aria-label="Clinic">
@@ -74,10 +105,25 @@ export function ClinicShell({ children }: { children: ReactNode }) {
             </p>
           </>
         )}
+        {demoMode && user && (
+          <button
+            type="button"
+            onClick={switchDemoRole}
+            disabled={switchingRole}
+            className="mt-2.5 flex w-full items-center justify-center gap-1.5 rounded-xl border border-cocoa-600/80 bg-cocoa-700/60 px-2.5 py-2 text-xs font-bold text-cream-100 transition-colors hover:bg-cocoa-700 disabled:opacity-50"
+          >
+            <ArrowLeftRight className="size-3.5 shrink-0" aria-hidden />
+            {switchingRole
+              ? "Switching…"
+              : isAdmin
+                ? "Switch to Dr. Reyes"
+                : "Switch to Admin (Carla)"}
+          </button>
+        )}
         <button
           type="button"
           onClick={logout}
-          className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl bg-cocoa-900 py-2 text-sm font-bold text-cream-100 transition-colors duration-200 hover:bg-cocoa-950 active:scale-[0.98]"
+          className="mt-2 flex w-full items-center justify-center gap-2 rounded-xl bg-cocoa-900 py-2 text-sm font-bold text-cream-100 transition-colors duration-200 hover:bg-cocoa-950 active:scale-[0.98]"
         >
           <LogOut className="size-4" aria-hidden /> Sign out
         </button>
@@ -89,17 +135,22 @@ export function ClinicShell({ children }: { children: ReactNode }) {
     <div className="min-h-dvh bg-cream">
       <DemoBar />
       <div className="flex min-h-[calc(100dvh-28px)]">
-        <aside className="hidden w-64 shrink-0 bg-cocoa-900 lg:block">
+        <aside className="no-print hidden w-64 shrink-0 bg-cocoa-900 lg:block">
           <div className="sticky top-0 h-[calc(100dvh-28px)]">{sidebar}</div>
         </aside>
         {menuOpen && (
-          <div className="fixed inset-0 z-40 lg:hidden">
-            <button className="absolute inset-0 bg-cocoa-950/40" aria-label="Close menu" onClick={() => setMenuOpen(false)} />
+          <div className="no-print fixed inset-0 z-40 lg:hidden">
+            <button
+              type="button"
+              className="absolute inset-0 bg-cocoa-950/40"
+              aria-label="Close menu"
+              onClick={() => setMenuOpen(false)}
+            />
             <aside className="absolute inset-y-0 left-0 w-72 bg-cocoa-900 shadow-lift">{sidebar}</aside>
           </div>
         )}
         <div className="min-w-0 flex-1">
-          <div className="flex items-center justify-between border-b border-cocoa-100 bg-white/70 px-4 py-3 backdrop-blur lg:hidden">
+          <div className="no-print flex items-center justify-between border-b border-cocoa-100 bg-white/70 px-4 py-3 backdrop-blur lg:hidden">
             <Logo href="/clinic" subtitle="Clinic" />
             <button
               type="button"

@@ -4,10 +4,69 @@ import { useId } from "react";
 export type BearExpression = "happy" | "puzzled" | "sleepy" | "proud";
 /** Chest heart: honey patch by default, or a status light on the simulated device. */
 export type HeartLight = "honey" | "green" | "blue" | "amber" | "gray";
+/** Zip-off plush covers sharing the same Yakap electronics pod (Roadmap Table 2A). */
+export type CompanionSpecies = "bear" | "dog" | "cat";
 
 /** Earlier simulator vocabulary, kept so the device logic reads naturally. */
 export type BearMood = "idle" | "reminder" | "happy" | "ignored" | "sleepy";
 export type LedColor = "green" | "blue" | "amber" | "gray";
+
+const PALETTE: Record<
+  CompanionSpecies,
+  {
+    headLight: string;
+    headDark: string;
+    bodyLight: string;
+    bodyDark: string;
+    limb: string;
+    stroke: string;
+    earOuter: string;
+    earInner: string;
+    muzzle: string;
+    muzzleStroke: string;
+    nose: string;
+  }
+> = {
+  bear: {
+    headLight: "#c9946c",
+    headDark: "#a86f49",
+    bodyLight: "#bc835c",
+    bodyDark: "#955f40",
+    limb: "#a86f49",
+    stroke: "#7f5138",
+    earOuter: "#c58f68",
+    earInner: "#9d6845",
+    muzzle: "#e1b58e",
+    muzzleStroke: "#946346",
+    nose: "#4a2d24",
+  },
+  dog: {
+    headLight: "#dcb482",
+    headDark: "#b88754",
+    bodyLight: "#d2a672",
+    bodyDark: "#a97748",
+    limb: "#bd8d5b",
+    stroke: "#825a37",
+    earOuter: "#946039",
+    earInner: "#754829",
+    muzzle: "#f2dec3",
+    muzzleStroke: "#a47a52",
+    nose: "#3e261f",
+  },
+  cat: {
+    headLight: "#e7bf9f",
+    headDark: "#c79470",
+    bodyLight: "#dfb290",
+    bodyDark: "#b98462",
+    limb: "#cb9975",
+    stroke: "#8d5e43",
+    earOuter: "#d9a782",
+    earInner: "#ebb8bd",
+    muzzle: "#f7eadf",
+    muzzleStroke: "#aa7c60",
+    nose: "#c96d77",
+  },
+};
 
 const HEART: Record<HeartLight, { fill: string; className?: string }> = {
   honey: { fill: "#e7af37" },
@@ -26,6 +85,7 @@ const MOUTH = "#4a2d24";
  * Decorative by default; pass `label` when the bear itself carries meaning.
  */
 export function Bear({
+  species = "bear",
   expression = "happy",
   heart = "honey",
   motion = "none",
@@ -34,6 +94,7 @@ export function Bear({
   label,
   className,
 }: {
+  species?: CompanionSpecies;
   expression?: BearExpression;
   heart?: HeartLight;
   motion?: "none" | "breathe" | "wiggle";
@@ -47,6 +108,7 @@ export function Bear({
   const uid = useId().replace(/[^a-zA-Z0-9]/g, "");
   const id = (n: string) => `${n}-${uid}`;
   const light = HEART[heart];
+  const p = PALETTE[species];
   const box = { transformBox: "fill-box" } as const;
 
   return (
@@ -59,12 +121,12 @@ export function Bear({
     >
       <defs>
         <radialGradient id={id("head")} cx="40%" cy="30%" r="70%">
-          <stop offset="0%" stopColor="#c9946c" />
-          <stop offset="100%" stopColor="#a86f49" />
+          <stop offset="0%" stopColor={p.headLight} />
+          <stop offset="100%" stopColor={p.headDark} />
         </radialGradient>
         <radialGradient id={id("body")} cx="40%" cy="20%" r="80%">
-          <stop offset="0%" stopColor="#bc835c" />
-          <stop offset="100%" stopColor="#955f40" />
+          <stop offset="0%" stopColor={p.bodyLight} />
+          <stop offset="100%" stopColor={p.bodyDark} />
         </radialGradient>
         <pattern id={id("plush")} width="6" height="6" patternUnits="userSpaceOnUse">
           <circle cx="3" cy="3" r="0.75" fill="#fff" />
@@ -79,16 +141,31 @@ export function Bear({
         style={{ ...box, transformOrigin: "50% 100%" }}
       >
         {/* ears, behind the head */}
-        {[67, 213].map((cx) => (
-          <g key={cx}>
-            <circle cx={cx} cy="53" r="39" fill="#c58f68" />
-            <circle cx={cx} cy="53" r="25" fill="#8e5d3f" />
-            <circle cx={cx} cy="53" r="21" fill="#9d6845" />
+        {species === "bear" &&
+          [67, 213].map((cx) => (
+            <g key={cx}>
+              <circle cx={cx} cy="53" r="39" fill={p.earOuter} />
+              <circle cx={cx} cy="53" r="25" fill="#8e5d3f" />
+              <circle cx={cx} cy="53" r="21" fill={p.earInner} />
+            </g>
+          ))}
+        {species === "cat" && (
+          <g>
+            <path d="M52 104 L48 16 Q72 22 108 54 Z" fill={p.earOuter} stroke={p.stroke} strokeWidth="3" strokeLinejoin="round" />
+            <path d="M60 92 L58 32 Q74 37 96 58 Z" fill={p.earInner} />
+            <path d="M228 104 L232 16 Q208 22 172 54 Z" fill={p.earOuter} stroke={p.stroke} strokeWidth="3" strokeLinejoin="round" />
+            <path d="M220 92 L222 32 Q206 37 184 58 Z" fill={p.earInner} />
           </g>
-        ))}
+        )}
+        {species === "dog" && (
+          <g>
+            <ellipse cx="42" cy="112" rx="28" ry="56" transform="rotate(18 42 112)" fill={p.earOuter} stroke={p.stroke} strokeWidth="3" />
+            <ellipse cx="238" cy="112" rx="28" ry="56" transform="rotate(-18 238 112)" fill={p.earOuter} stroke={p.stroke} strokeWidth="3" />
+          </g>
+        )}
 
-        {/* body */}
-        <ellipse cx="140" cy="255.5" rx="85" ry="67.5" fill={`url(#${id("body")})`} stroke="#7f5138" strokeWidth="3" />
+        {/* body (shared zip-off torso around the electronics pod) */}
+        <ellipse cx="140" cy="255.5" rx="85" ry="67.5" fill={`url(#${id("body")})`} stroke={p.stroke} strokeWidth="3" />
         <ellipse cx="140" cy="255.5" rx="76" ry="59" fill={`url(#${id("plush")})`} opacity="0.2" />
 
         {/* heart patch / status light */}
@@ -117,17 +194,27 @@ export function Bear({
         </g>
 
         {/* arms, rotated outward 24° */}
-        <ellipse cx="53" cy="264" rx="36" ry="69" transform="rotate(24 53 264)" fill="#a86f49" stroke="#7f5138" strokeWidth="3" />
-        <ellipse cx="227" cy="264" rx="36" ry="69" transform="rotate(-24 227 264)" fill="#a86f49" stroke="#7f5138" strokeWidth="3" />
+        <ellipse cx="53" cy="264" rx="36" ry="69" transform="rotate(24 53 264)" fill={p.limb} stroke={p.stroke} strokeWidth="3" />
+        <ellipse cx="227" cy="264" rx="36" ry="69" transform="rotate(-24 227 264)" fill={p.limb} stroke={p.stroke} strokeWidth="3" />
 
         {/* legs */}
-        <ellipse cx="85.5" cy="303.5" rx="46.5" ry="42.5" transform="rotate(-8 85.5 303.5)" fill="#a86f49" stroke="#7f5138" strokeWidth="3" />
-        <ellipse cx="194.5" cy="303.5" rx="46.5" ry="42.5" transform="rotate(8 194.5 303.5)" fill="#a86f49" stroke="#7f5138" strokeWidth="3" />
+        <ellipse cx="85.5" cy="303.5" rx="46.5" ry="42.5" transform="rotate(-8 85.5 303.5)" fill={p.limb} stroke={p.stroke} strokeWidth="3" />
+        <ellipse cx="194.5" cy="303.5" rx="46.5" ry="42.5" transform="rotate(8 194.5 303.5)" fill={p.limb} stroke={p.stroke} strokeWidth="3" />
 
         {/* head */}
         <g key={shakeKey} className={clsx(shakeKey > 0 && "animate-shake")} style={{ ...box, transformOrigin: "50% 80%" }}>
-          <ellipse cx="140" cy="126" rx="106" ry="95" fill={`url(#${id("head")})`} stroke="#87583d" strokeWidth="3" />
+          <ellipse cx="140" cy="126" rx="106" ry="95" fill={`url(#${id("head")})`} stroke={p.stroke} strokeWidth="3" />
           <ellipse cx="140" cy="126" rx="97" ry="86" fill={`url(#${id("plush")})`} opacity="0.2" />
+
+          {/* species accent markings */}
+          {species === "dog" && <ellipse cx="97" cy="112" rx="25" ry="22" fill="#9a643d" opacity="0.48" />}
+          {species === "cat" && (
+            <g stroke="#a87253" strokeWidth="4" strokeLinecap="round" opacity="0.65">
+              <path d="M140 42 V58" />
+              <path d="M124 46 L128 60" />
+              <path d="M156 46 L152 60" />
+            </g>
+          )}
 
           {/* stitched × */}
           <g stroke="#72462e" strokeWidth="1.8" strokeLinecap="round" transform="rotate(12 211 63)">
@@ -162,8 +249,24 @@ export function Bear({
           )}
 
           {/* muzzle, nose, mouth */}
-          <ellipse cx="140" cy="162" rx="44" ry="35" fill="#e1b58e" stroke="#946346" strokeWidth="2" />
-          <ellipse cx="140" cy="148.5" rx="12" ry="8.5" fill={MOUTH} />
+          <ellipse cx="140" cy="162" rx="44" ry="35" fill={p.muzzle} stroke={p.muzzleStroke} strokeWidth="2" />
+          {species === "cat" ? (
+            <path d="M131 146 H149 L140 156 Z" fill={p.nose} strokeLinejoin="round" />
+          ) : species === "dog" ? (
+            <path d="M128 145 Q140 140 152 145 Q150 157 140 158 Q130 157 128 145 Z" fill={p.nose} />
+          ) : (
+            <ellipse cx="140" cy="148.5" rx="12" ry="8.5" fill={p.nose} />
+          )}
+
+          {species === "cat" && (
+            <g stroke="#7a513d" strokeWidth="2" strokeLinecap="round" opacity="0.7">
+              <path d="M64 146 L94 152" />
+              <path d="M62 162 L92 161" />
+              <path d="M216 146 L186 152" />
+              <path d="M218 162 L188 161" />
+            </g>
+          )}
+
           {expression === "puzzled" ? (
             <circle cx="140" cy="171" r="7.5" fill="none" stroke={MOUTH} strokeWidth="3" />
           ) : expression === "sleepy" ? (
@@ -210,11 +313,13 @@ const MOOD_EXPRESSION: Record<BearMood, BearExpression> = {
 
 /** The simulated device: the mascot plus mood-driven motion and the heart status light. */
 export function BearFigure({
+  species = "bear",
   mood,
   led,
   className,
   shakeKey = 0,
 }: {
+  species?: CompanionSpecies;
   mood: BearMood;
   led: LedColor;
   /** Kept for callers; the design shows sound bars in the speech bubble instead of on the chest. */
@@ -224,6 +329,7 @@ export function BearFigure({
 }) {
   return (
     <Bear
+      species={species}
       expression={MOOD_EXPRESSION[mood]}
       heart={led}
       motion={mood === "reminder" ? "wiggle" : mood === "sleepy" ? "none" : "breathe"}
