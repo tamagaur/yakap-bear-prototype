@@ -5,23 +5,26 @@ import { StyleSheet, View } from 'react-native';
 import { BearMascot } from '@/components/bear/BearMascot';
 import { BackendNotice } from '@/components/ui/BackendNotice';
 import { AppText } from '@/components/ui/AppText';
+import { Notice } from '@/components/ui/Bits';
 import { Button } from '@/components/ui/Button';
 import { DemoEntrySheet } from '@/components/ui/DemoEntrySheet';
 import { TextField } from '@/components/ui/Fields';
 import { Screen, ScreenHeader } from '@/components/ui/Screen';
 import { colors, spacing } from '@/constants/theme';
-import { useFeedback } from '@/contexts/FeedbackContext';
-import { authService } from '@/services/auth/authService';
-import { useCareStore } from '@/stores/careStore';
+import { ApiError, errorMessage } from '@/lib/api/client';
 import { useSessionStore } from '@/stores/sessionStore';
 import { isValidEmail } from '@/utils/validation';
 
+/** The caregiver account seeded in the shared database for demonstrations (Ana Santos). */
+const TEAM_DEMO_ACCOUNT = { email: 'family@yakap.demo', password: 'yakap-demo-2026' };
+
 export default function LoginScreen() {
   const signIn = useSessionStore((state) => state.signIn);
-  const { toast } = useFeedback();
+  const notice = useSessionStore((state) => state.notice);
+  const clearNotice = useSessionStore((state) => state.clearNotice);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [errors, setErrors] = useState<{ email?: string; password?: string }>({});
+  const [errors, setErrors] = useState<{ email?: string; password?: string; form?: string }>({});
   const [busy, setBusy] = useState(false);
   const [demoOpen, setDemoOpen] = useState(false);
 
@@ -34,11 +37,16 @@ export default function LoginScreen() {
     if (nextErrors.email || nextErrors.password) return;
 
     setBusy(true);
+    clearNotice();
     try {
       await signIn(email, password);
-      router.replace(useCareStore.getState().data.onboarding.completed ? '/home' : '/onboarding');
+      router.replace(useSessionStore.getState().needsLiveSetup ? '/onboarding' : '/home');
     } catch (error) {
-      toast(error instanceof Error ? error.message : 'Sign-in failed. Please try again.', 'error');
+      if (error instanceof ApiError && (error.fieldError('email') || error.fieldError('password'))) {
+        setErrors({ email: error.fieldError('email'), password: error.fieldError('password') });
+      } else {
+        setErrors({ form: errorMessage(error) });
+      }
     } finally {
       setBusy(false);
     }
@@ -51,16 +59,21 @@ export default function LoginScreen() {
         <AppText variant="h1" align="center">
           Welcome back
         </AppText>
+        <AppText color={colors.textMuted} align="center">
+          Sign in to your family's Yakap Bear account.
+        </AppText>
       </View>
 
+      {notice ? <Notice icon="info" tone="honey" message={notice} /> : null}
       <BackendNotice />
+      {errors.form ? <Notice icon="alert-circle" tone="coral" message={errors.form} /> : null}
 
       <TextField
         label="Email address"
         value={email}
         onChangeText={(value) => {
           setEmail(value);
-          setErrors((current) => ({ ...current, email: undefined }));
+          setErrors((current) => ({ ...current, email: undefined, form: undefined }));
         }}
         error={errors.email}
         autoCapitalize="none"
@@ -73,7 +86,7 @@ export default function LoginScreen() {
         value={password}
         onChangeText={(value) => {
           setPassword(value);
-          setErrors((current) => ({ ...current, password: undefined }));
+          setErrors((current) => ({ ...current, password: undefined, form: undefined }));
         }}
         error={errors.password}
         secure
@@ -88,7 +101,18 @@ export default function LoginScreen() {
         containerStyle={styles.forgot}
       />
 
-      <Button label="Sign in" onPress={() => void submit()} loading={busy} disabled={!authService.isConfigured} />
+      <Button label="Sign in" onPress={() => void submit()} loading={busy} />
+      <Button
+        compact
+        variant="ghost"
+        icon="user-check"
+        label="Use the team demo account"
+        onPress={() => {
+          setEmail(TEAM_DEMO_ACCOUNT.email);
+          setPassword(TEAM_DEMO_ACCOUNT.password);
+          setErrors({});
+        }}
+      />
       <View style={styles.orRow}>
         <View style={styles.line} />
         <AppText variant="caption" color={colors.textMuted}>
@@ -96,7 +120,7 @@ export default function LoginScreen() {
         </AppText>
         <View style={styles.line} />
       </View>
-      <Button label="Try the demo" variant="secondary" onPress={() => setDemoOpen(true)} />
+      <Button label="Try the offline demo" variant="secondary" onPress={() => setDemoOpen(true)} />
       <Button compact variant="ghost" label="New here? Create account" onPress={() => router.push('/signup')} />
 
       <DemoEntrySheet visible={demoOpen} onClose={() => setDemoOpen(false)} />

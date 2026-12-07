@@ -1,9 +1,11 @@
-import { addDays, eachDayOfInterval, format, isSameDay, startOfDay, subDays } from 'date-fns';
+import { addDays, eachDayOfInterval, format, isSameDay, isSameMonth, startOfDay, startOfMonth, subDays } from 'date-fns';
 import { router } from 'expo-router';
 import { useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
+import { DateStrip } from '@/components/dose/DateStrip';
 import { DoseActionSheet } from '@/components/dose/DoseActionSheet';
+import { MonthCalendar } from '@/components/dose/MonthCalendar';
 import { AppText } from '@/components/ui/AppText';
 import { Divider, EmptyState, STATUS_META, StatusPill } from '@/components/ui/Bits';
 import { BottomSheet } from '@/components/ui/BottomSheet';
@@ -21,51 +23,9 @@ import { useCareStore } from '@/stores/careStore';
 import type { DoseOccurrence } from '@/types/models';
 import { describeWindow, lateUntil } from '@/utils/doseText';
 import { describeDay, formatTime, getOccurrencesForDate, getWeekRange, toDateKey } from '@/utils/schedule';
+import { LiveSchedule } from '@/components/live/LiveSchedule';
+import { useIsLive } from '@/hooks/useLive';
 
-const DAYS_BEFORE = 7;
-const DAYS_AFTER = 21;
-const DAY_WIDTH = 60;
-
-function DateStrip({ selected, now, onSelect }: { selected: Date; now: Date; onSelect: (date: Date) => void }) {
-  const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
-  const days = useMemo(
-    () => eachDayOfInterval({ start: subDays(startOfDay(now), DAYS_BEFORE), end: addDays(startOfDay(now), DAYS_AFTER) }),
-    // Rebuilt once per day rather than on every clock tick.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [toDateKey(now)],
-  );
-
-  useEffect(() => {
-    const timer = setTimeout(() => scrollRef.current?.scrollTo({ x: Math.max(0, (DAYS_BEFORE - 1) * DAY_WIDTH), animated: false }), 60);
-    return () => clearTimeout(timer);
-  }, []);
-
-  return (
-    <ScrollView ref={scrollRef} horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.strip}>
-      {days.map((day) => {
-        const active = isSameDay(day, selected);
-        const isToday = isSameDay(day, now);
-        return (
-          <PressableScale
-            key={day.toISOString()}
-            accessibilityLabel={format(day, 'EEEE, MMMM d')}
-            accessibilityState={{ selected: active }}
-            onPress={() => onSelect(day)}
-            style={[styles.stripDay, active && styles.stripDayActive]}
-          >
-            <AppText variant="caption" color={active ? colors.textOnPrimary : colors.textMuted}>
-              {format(day, 'EEE')}
-            </AppText>
-            <AppText variant="h3" color={active ? colors.textOnPrimary : colors.text}>
-              {format(day, 'd')}
-            </AppText>
-            <View style={[styles.todayDot, isToday && { backgroundColor: active ? colors.honey : colors.primary }]} />
-          </PressableScale>
-        );
-      })}
-    </ScrollView>
-  );
-}
 
 function DoseCard({
   dose,
@@ -94,7 +54,7 @@ function DoseCard({
           </AppText>
         </View>
         <View style={styles.doseInfo}>
-          <AppText variant="title" numberOfLines={1}>
+          <AppText variant="title" numberOfLines={2}>
             {dose.medicationName}
           </AppText>
           <AppText variant="small" color={colors.textMuted} numberOfLines={1}>
@@ -137,7 +97,7 @@ function DoseCard({
   );
 }
 
-export default function ScheduleScreen() {
+function DemoScheduleScreen() {
   const data = useCareData();
   const now = useNow();
   const recipient = useRecipientName();
@@ -146,10 +106,16 @@ export default function ScheduleScreen() {
 
   const [view, setView] = useState<'day' | 'week'>('day');
   const [selected, setSelected] = useState(() => new Date());
+  const [month, setMonth] = useState(() => startOfMonth(new Date()));
   const [activeDose, setActiveDose] = useState<DoseOccurrence | null>(null);
   const [menuDose, setMenuDose] = useState<DoseOccurrence | null>(null);
 
   const selectedKey = toDateKey(selected);
+
+  // The calendar follows the chosen day into a new month.
+  useEffect(() => {
+    setMonth((current) => (isSameMonth(current, selected) ? current : startOfMonth(selected)));
+  }, [selected]);
   const dayDoses = useMemo(() => getOccurrencesForDate(data, selectedKey, now), [data, selectedKey, now]);
 
   const weekDays = useMemo(() => {
@@ -199,6 +165,21 @@ export default function ScheduleScreen() {
         ]}
       />
       <DateStrip selected={selected} now={now} onSelect={setSelected} />
+
+      {view === 'day' && data.schedules.length > 0 ? (
+        <Card>
+          <MonthCalendar
+            variant="planner"
+            month={month}
+            selected={selected}
+            now={now}
+            monthRate={null}
+            onSelect={setSelected}
+            onMonthChange={setMonth}
+            onToday={() => setSelected(new Date())}
+          />
+        </Card>
+      ) : null}
 
       {data.schedules.length === 0 ? (
         <EmptyState
@@ -312,20 +293,6 @@ export default function ScheduleScreen() {
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  strip: { gap: spacing.xs, paddingVertical: 2 },
-  stripDay: {
-    width: DAY_WIDTH - spacing.xs,
-    minHeight: 72,
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 1,
-    borderRadius: radii.lg,
-    backgroundColor: colors.card,
-    borderWidth: 1,
-    borderColor: colors.border,
-  },
-  stripDayActive: { backgroundColor: colors.primary, borderColor: colors.primary },
-  todayDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: 'transparent' },
   list: { gap: spacing.sm },
   dayTitle: { flexDirection: 'row', alignItems: 'baseline', gap: spacing.xs, marginTop: spacing.xxs },
   doseCard: { gap: spacing.sm },
@@ -358,3 +325,9 @@ const styles = StyleSheet.create({
   weekDot: { width: 8, height: 8, borderRadius: 4 },
   weekTime: { minWidth: 66 },
 });
+
+/** Shows the shared Yakap server data when signed in, and the offline demo otherwise. */
+export default function ScheduleScreen() {
+  const live = useIsLive();
+  return live ? <LiveSchedule /> : <DemoScheduleScreen />;
+}

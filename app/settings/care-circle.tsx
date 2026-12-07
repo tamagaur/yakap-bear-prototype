@@ -14,8 +14,10 @@ import { openSmsComposer } from '@/services/sms';
 import { useCareStore } from '@/stores/careStore';
 import type { FamilyContact } from '@/types/models';
 import { displayPhone } from '@/utils/phone';
+import { LiveCareCircle } from '@/components/live/LiveSettingsPages';
+import { useIsLive } from '@/hooks/useLive';
 
-export default function CareCircleScreen() {
+function DemoCareCircleScreen() {
   const data = useCareData();
   const deleteContact = useCareStore((state) => state.deleteContact);
   const { confirm, toast } = useFeedback();
@@ -102,3 +104,9 @@ const styles = StyleSheet.create({
   tags: { flexDirection: 'row', flexWrap: 'wrap', gap: 4, marginTop: 4 },
   actions: { flexDirection: 'row', gap: spacing.xs },
 });
+
+/** Shows the shared Yakap server data when signed in, and the offline demo otherwise. */
+export default function CareCircleScreen() {
+  const live = useIsLive();
+  return live ? <LiveCareCircle /> : <DemoCareCircleScreen />;
+}

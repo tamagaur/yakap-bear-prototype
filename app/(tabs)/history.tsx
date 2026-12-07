@@ -30,6 +30,8 @@ import {
   summarize,
   toDateKey,
 } from '@/utils/schedule';
+import { LiveHistory } from '@/components/live/LiveHistory';
+import { useIsLive } from '@/hooks/useLive';
 
 type CorrectionChoice = 'taken' | 'skipped' | 'unconfirmed';
 
@@ -141,7 +143,7 @@ function TimelineItem({ dose, onCorrect }: { dose: DoseOccurrence; onCorrect: ()
   );
 }
 
-export default function HistoryScreen() {
+function DemoHistoryScreen() {
   const data = useCareData();
   const now = useNow();
   const params = useLocalSearchParams<{ date?: string }>();
@@ -251,3 +253,9 @@ const styles = StyleSheet.create({
   auditRow: { flexDirection: 'row', gap: 6, alignItems: 'flex-start' },
   correct: { alignSelf: 'flex-start', marginLeft: 38 },
 });
+
+/** Shows the shared Yakap server data when signed in, and the offline demo otherwise. */
+export default function HistoryScreen() {
+  const live = useIsLive();
+  return live ? <LiveHistory /> : <DemoHistoryScreen />;
+}

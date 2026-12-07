@@ -1,27 +1,28 @@
 import { Notice } from '@/components/ui/Bits';
+import { useServerSlow } from '@/hooks/useLive';
 import { useIsOnline } from '@/hooks/useServices';
-import { authService } from '@/services/auth/authService';
 
-/** Explains plainly when real accounts are unavailable in this build or on this connection. */
+/** Explains connection problems on the sign-in screens in plain words. */
 export function BackendNotice() {
   const online = useIsOnline();
-  if (!authService.isConfigured) {
-    return (
-      <Notice
-        icon="cloud-off"
-        tone="honey"
-        title="Accounts coming soon"
-        message="Use the demo to try everything."
-      />
-    );
-  }
+  const slow = useServerSlow();
   if (!online) {
     return (
       <Notice
         icon="wifi-off"
         tone="coral"
         title="You're offline"
-        message="Reconnect to sign in. The demo still works."
+        message="Connect to the internet to sign in. The offline demo still works."
+      />
+    );
+  }
+  if (slow) {
+    return (
+      <Notice
+        icon="loader"
+        tone="honey"
+        title="Waking up the Yakap server"
+        message="The first request after a quiet period can take up to a minute. Please keep this screen open."
       />
     );
   }

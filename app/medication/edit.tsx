@@ -4,8 +4,10 @@ import { MedicationForm } from '@/components/dose/MedicationForm';
 import { Screen, ScreenHeader } from '@/components/ui/Screen';
 import { useFeedback } from '@/contexts/FeedbackContext';
 import { useCareStore } from '@/stores/careStore';
+import { LiveScheduleForm } from '@/components/live/LiveScheduleForm';
+import { useIsLive } from '@/hooks/useLive';
 
-export default function EditMedicationScreen() {
+function DemoEditMedicationScreen() {
   const { id } = useLocalSearchParams<{ id?: string }>();
   const saveMedication = useCareStore((state) => state.saveMedication);
   const deleteMedication = useCareStore((state) => state.deleteMedication);
@@ -38,4 +40,10 @@ export default function EditMedicationScreen() {
       />
     </Screen>
   );
+}
+
+export default function EditMedicationScreen() {
+  const live = useIsLive();
+  const { id } = useLocalSearchParams<{ id?: string }>();
+  return live ? <LiveScheduleForm scheduleId={id} /> : <DemoEditMedicationScreen />;
 }

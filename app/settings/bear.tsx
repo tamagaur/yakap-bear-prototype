@@ -18,6 +18,8 @@ import { useBear } from '@/hooks/useServices';
 import { bearService } from '@/services/bear';
 import { useCareStore } from '@/stores/careStore';
 import type { BearPlaybackState } from '@/types/models';
+import { LiveBear } from '@/components/live/LiveSettingsPages';
+import { useIsLive } from '@/hooks/useLive';
 
 const SEQUENCE: { state: BearPlaybackState; label: string; icon: IconName }[] = [
   { state: 'chime', label: 'Soft chime', icon: 'bell' },
@@ -36,7 +38,7 @@ function InfoRow({ label, value }: { label: string; value: string }) {
   );
 }
 
-export default function BearScreen() {
+function DemoBearScreen() {
   const data = useCareData();
   const bear = useBear();
   const unpairBear = useCareStore((state) => state.unpairBear);
@@ -169,3 +171,9 @@ const styles = StyleSheet.create({
   sequenceRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs, minHeight: 28 },
   row: { flexDirection: 'row', gap: spacing.xs },
 });
+
+/** Shows the shared Yakap server data when signed in, and the offline demo otherwise. */
+export default function BearScreen() {
+  const live = useIsLive();
+  return live ? <LiveBear /> : <DemoBearScreen />;
+}

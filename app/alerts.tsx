@@ -18,8 +18,10 @@ import { openSmsComposer } from '@/services/sms';
 import { useCareStore } from '@/stores/careStore';
 import type { DoseOccurrence, FamilyContact } from '@/types/models';
 import { buildAlertMessage, type CareAlert } from '@/utils/alerts';
+import { LiveAlerts } from '@/components/live/LiveAlerts';
+import { useIsLive } from '@/hooks/useLive';
 
-export default function AlertsScreen() {
+function DemoAlertsScreen() {
   const data = useCareData();
   const now = useNow();
   const { alerts } = useTodaySnapshot(now);
@@ -128,3 +130,9 @@ const styles = StyleSheet.create({
   card: { gap: spacing.xs },
   top: { flexDirection: 'row', gap: spacing.sm, alignItems: 'flex-start', marginBottom: spacing.xxs },
 });
+
+/** Shows the shared Yakap server data when signed in, and the offline demo otherwise. */
+export default function AlertsScreen() {
+  const live = useIsLive();
+  return live ? <LiveAlerts /> : <DemoAlertsScreen />;
+}

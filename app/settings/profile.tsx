@@ -10,10 +10,12 @@ import { useFeedback } from '@/contexts/FeedbackContext';
 import { useCareData } from '@/hooks/useCareData';
 import { useCareStore } from '@/stores/careStore';
 import { formatPhPhone, isCompletePhPhone, isEmptyPhPhone } from '@/utils/phone';
+import { LiveProfile } from '@/components/live/LiveSettingsPages';
+import { useIsLive } from '@/hooks/useLive';
 
 type Errors = Partial<Record<'caregiverName' | 'phone' | 'preferredName' | 'relationship', string>>;
 
-export default function ProfileScreen() {
+function DemoProfileScreen() {
   const data = useCareData();
   const saveProfile = useCareStore((state) => state.saveProfile);
   const { toast } = useFeedback();
@@ -57,4 +59,10 @@ export default function ProfileScreen() {
       <TextField label="Caregiver notes (optional)" value={notes} onChangeText={setNotes} multiline maxLength={200} />
     </Screen>
   );
+}
+
+/** Shows the shared Yakap server data when signed in, and the offline demo otherwise. */
+export default function ProfileScreen() {
+  const live = useIsLive();
+  return live ? <LiveProfile /> : <DemoProfileScreen />;
 }

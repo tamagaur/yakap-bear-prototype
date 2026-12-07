@@ -246,7 +246,7 @@ export interface ContactInput {
   consentConfirmed: boolean;
 }
 
-export type SessionKind = 'demo' | 'cloud';
+export type SessionKind = 'demo' | 'live';
 
 export interface Session {
   kind: SessionKind;

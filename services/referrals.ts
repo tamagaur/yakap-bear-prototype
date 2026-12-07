@@ -1,34 +1,14 @@
-import { supabase } from '@/lib/supabase';
 import type { Referral } from '@/types/models';
 import { createId } from '@/utils/ids';
 
-export type ReferralResult =
-  | { outcome: 'verified'; referral: Referral }
-  | { outcome: 'invalid' }
-  | { outcome: 'no_backend' }
-  | { outcome: 'offline' };
+export type ReferralResult = { outcome: 'no_backend' };
 
-/** Only the backend can verify a code. Without one, no clinic is ever reported as linked. */
-export async function verifyReferralCode(code: string): Promise<ReferralResult> {
-  if (!supabase) return { outcome: 'no_backend' };
-  const { data, error } = await supabase.rpc('validate_referral_code', { input_code: code.trim().toUpperCase() });
-  if (error) return { outcome: 'offline' };
-  const match = (Array.isArray(data) ? data[0] : data) as
-    | { clinic_name: string; clinician_name: string | null }
-    | null
-    | undefined;
-  if (!match) return { outcome: 'invalid' };
-  return {
-    outcome: 'verified',
-    referral: {
-      id: createId(),
-      code: code.trim().toUpperCase(),
-      status: 'verified',
-      clinicName: match.clinic_name,
-      clinicianName: match.clinician_name ?? undefined,
-      linkedAt: new Date().toISOString(),
-    },
-  };
+/**
+ * The Yakap server has no referral codes; clinics are connected through clinician consent
+ * instead. In the offline demo, a typed code is therefore never reported as linked.
+ */
+export async function verifyReferralCode(_code: string): Promise<ReferralResult> {
+  return { outcome: 'no_backend' };
 }
 
 export function createDemoReferral(): Referral {

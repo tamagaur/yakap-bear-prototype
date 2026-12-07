@@ -12,8 +12,10 @@ import { useFeedback } from '@/contexts/FeedbackContext';
 import { useCareData } from '@/hooks/useCareData';
 import { useCareStore } from '@/stores/careStore';
 import { describeRepeatDays, formatTime, toDateKey } from '@/utils/schedule';
+import { LivePlan } from '@/components/live/LiveSettingsPages';
+import { useIsLive } from '@/hooks/useLive';
 
-export default function PlanScreen() {
+function DemoPlanScreen() {
   const data = useCareData();
   const clearSamplePlan = useCareStore((state) => state.clearSamplePlan);
   const { confirm, toast } = useFeedback();
@@ -88,3 +90,9 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   card: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
 });
+
+/** Shows the shared Yakap server data when signed in, and the offline demo otherwise. */
+export default function PlanScreen() {
+  const live = useIsLive();
+  return live ? <LivePlan /> : <DemoPlanScreen />;
+}

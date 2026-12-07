@@ -1,116 +1,77 @@
-# Yakap Bear
+# Yakap Bear (mobile)
 
 **Care, in a familiar voice.**
 
-Yakap Bear is a medication-reminder companion for older adults and the families who care for them. A caregiver schedules doses, records a loved one's voice, and keeps a clear history of what was confirmed. The app runs fully offline in Expo Go, and a simulated Demo Bear stands in for the physical teddy bear.
+Yakap Bear is a medication-reminder companion for older adults and the families who care for them. This Expo app is the family side of the system. It shares one account, one set of dose times, voice messages, history, alerts and clinician consent with the Web Bear simulator and the Clinic Dashboard, through the team's Rust (Axum) API.
 
 > Yakap Bear is a reminder aid. It does not diagnose, give medical advice, monitor emergencies, or guarantee that medication was taken. Medication schedules should follow professional instructions.
 
 ## Run it on your phone
 
-You need [Node.js](https://nodejs.org) 20 or newer and the latest **Expo Go** app from the App Store or Google Play. This project uses **Expo SDK 58**.
+You need [Node.js](https://nodejs.org) 20 or newer and the latest **Expo Go** app. This project uses **Expo SDK 58**.
 
 ```bash
 npm install
 npx expo start
 ```
 
-Scan the QR code with the Camera app on iPhone, or from inside Expo Go on Android. Your phone and computer must be on the same Wi-Fi network.
+Scan the QR code with the Camera app on iPhone, or from inside Expo Go on Android. Your phone and computer must be on the same Wi-Fi network. If they cannot connect, use `npx expo start --tunnel`. If the app shows old content, use `npx expo start --clear`.
 
-If the phone cannot connect, use a tunnel:
+## Two ways to use the app
 
-```bash
-npx expo start --tunnel
-```
+**Sign in (live).** Uses the shared server. Tap **Use the team demo account** on the sign-in screen to fill in the seeded caregiver (`family@yakap.demo`, Ana Santos, granddaughter of Lola Rosa), or create a new account. The free Render server can take 30 to 50 seconds to wake up; the app shows a "Waking up the Yakap server" message and retries on its own.
 
-If the app shows old content, clear the cache with `npx expo start --clear`.
+**Try the offline demo.** Everything stays on the phone, with a simulated Demo Bear and an optional labeled sample plan. Useful when there is no internet.
 
-## Suggested presentation flow
+## How the live connection works
 
-1. Tap **Open demo care plan**, then choose one of the two paths.
-   - **Set up my own care plan** walks through all six onboarding steps.
-   - **Open the sample care plan** loads labeled example doses and history.
-2. On **Home**, tap **Mark as taken** and watch the progress and the bear react.
-3. Open **Voice**, record a message, preview it, name it, and assign it to a dose.
-4. Open **Settings > Demo Bear** and tap **Preview reminder** to hear the full sequence.
-5. Open **History** to see the confirmation, then use **Correct this log** to show the audit trail.
-6. Close and reopen the app to show that everything was saved.
+- **Server address:** `EXPO_PUBLIC_API_URL` in `.env` (see `.env.example`). It defaults to `https://yakap-api-a908.onrender.com`. The app never connects to Neon PostgreSQL directly and does not use Supabase.
+- **Sign-in:** the server's httpOnly `yakap_family_session` cookie. Every request sends `credentials: "include"`, and the phone's own networking stores and sends the cookie. The app never reads the token.
+- **Time:** the server runs a simulated demo clock. Statuses, countdowns and "today" come from the server's `now`, in Asia/Manila time, not from the phone's clock.
+- **Errors:** the server's `{ error: { code, message, details } }` format is shown as plain messages, and field errors appear next to the right field.
+- **Retries:** reads retry after connection failures, timeouts and gateway errors. Writes retry once, only after an outright connection failure, so a change is not saved twice.
 
-To demonstrate alerts, use the sample plan after 9:30 AM. The 8:00 AM sample dose will show as unconfirmed, and **Care alerts** can open a prepared text message.
-
-## What works in Expo Go
-
-| Area | Implemented |
+| Screen | Endpoints |
 | --- | --- |
-| Accounts | Offline demo mode with a saved session. Sign-in screens are ready for Supabase. |
-| Onboarding | Six animated steps with validation: profile, referral, pairing, doses, voice, contacts |
-| Home | Greeting, next dose, countdown, daily progress, dose list, bear status, activity, quick actions |
-| Schedule | Date selector, day and week views, add, edit, delete, and all dose statuses |
-| Voice | Microphone recording up to 30 seconds, live waveform, preview, rerecord, rename, delete, assign |
-| History | Monthly calendar, status markers, timeline, adherence summary, corrections with an audit trail |
-| Reminders | Local notifications with follow-ups, updated whenever the schedule changes |
-| Family alerts | In-app alerts and a prepared message in the phone's own SMS app |
-| Settings | Profile, care circle, consent with finger signature, Away mode, Demo Bear, preferences, help |
-| Storage | Care data in AsyncStorage and voice files in the app's private document folder |
+| Sign in, sign up, sign out | `POST /api/auth/login`, `/signup`, `/logout`, `GET /api/auth/me` |
+| Setup (new accounts) | `POST /api/patients`, contacts, schedules, voice upload |
+| Home | `GET /api/patients/:id/today`, `GET /api/patients/:id` (bear status) |
+| Schedule | `GET /api/patients/:id/schedules`, `GET /api/patients/:id/doses`, schedule create, edit and delete |
+| Voice | `GET`/`POST /api/patients/:id/voice`, `PATCH`/`DELETE /api/voice/:id`, `GET /api/voice/:id/audio` |
+| History | `GET /api/patients/:id/doses?from&to`, `POST /api/doses/:id/correct` |
+| Alerts | `GET /api/patients/:id/alerts`, `POST /api/alerts/:id/ack`, `GET /api/patients/:id/sms` |
+| Settings | patient profile, contacts, `/api/clinicians`, consents, access log, away periods |
 
-## What needs a backend or hardware
+### Notes for the backend team
 
-These are designed for but are **not active** in this build.
+- **Voice playback and the cookie.** Native audio players do not share the `fetch` cookie jar, so the app downloads each recording with `fetch` (which carries the cookie) and plays the local copy. It works today. Bearer token support in `backend/src/auth.rs` would let the app stream audio directly and would be more robust than cookies on phones.
+- **Marking a dose as taken.** The API only lets families correct doses already logged as taken, late or missed. An upcoming dose can only be confirmed by the bear's paw hold, so the app explains this instead of offering "Mark as taken". A family-side confirm endpoint would be needed for that.
+- **Password reset** has no endpoint yet, so the app explains how to get help instead.
+- **Away periods** are returned under `periods` / `period` (the shared notes said `away`). The app follows the server.
 
-| Feature | What it needs |
-| --- | --- |
-| Physical bear connection and audio transfer | The real device and its protocol, plus a development build |
-| Real sign-in and multi-device sync | A Supabase project (see below) |
-| Clinic referral verification and data sharing | A Supabase project with real clinic codes |
-| Automatic texts to family | A server-side SMS provider |
-| Remote push notifications | A development build and a push service |
+## Phone reminders
 
-The app labels these limits on screen. It never reports a text as delivered, a clinic as linked, or a bear as physically connected unless that has actually happened.
-
-### Known limits of local reminders
-
-- Reminders are scheduled up to 14 days ahead. Open the app at least once every two weeks to keep them going.
-- A notification cannot play a recorded voice by itself. The voice plays when the reminder is opened, or automatically if the app is already open.
-- Reminders follow the phone's clock, even if a different time zone is chosen for the care recipient.
-
-## Optional Supabase setup
-
-The app runs without any of this.
-
-1. Create a project at [supabase.com](https://supabase.com).
-2. Run `supabase/migrations/0001_yakap_bear_schema.sql` in the SQL editor. It creates the tables, Row Level Security policies, and a private storage bucket.
-3. Copy `.env.example` to `.env` and fill in your project URL and **anon** key.
-4. Restart with `npx expo start --clear`.
-
-Never put the service-role key in this project. Anything prefixed `EXPO_PUBLIC_` is bundled into the app.
-
-The cloud code has not been tested against a live Supabase project, so test sign-in and sync before relying on them.
+- **Live mode:** the app sets one daily backup notification per dose time, using real time, not the demo clock. The bear plays the actual reminder.
+- **Offline demo:** reminders are scheduled up to 14 days ahead, with follow-ups.
 
 ## Project structure
 
 ```
-app/            Screens and navigation (Expo Router)
-components/     Reusable UI, mascot, dose, voice, and onboarding components
-constants/      Design tokens and default settings
-contexts/       Confirm dialogs, toasts, and the success reaction
-hooks/          Clock, recorder, reduced motion, and data hooks
-lib/            Supabase client
-repositories/   Storage interface with local and cloud implementations
-services/       Audio, bear, notifications, SMS, auth, referrals, sample data
-stores/         Application state (Zustand)
-supabase/       SQL migration and security policies
-types/          Data models
-utils/          Scheduling, adherence, alerts, validation
-__tests__/      Automated logic tests
+app/              Screens and navigation (Expo Router). Each screen shows its live or demo version.
+components/live/  Live screens backed by the Yakap API
+components/       Shared UI, mascot, dose, voice and onboarding components
+lib/api/          API client, endpoint list and response types
+stores/           liveStore (server data), careStore (offline demo), sessionStore (sign-in)
+services/         Audio, notifications, SMS, demo bear, voice upload and download
+utils/            Manila time, dose status mapping, scheduling, validation
+__tests__/        Automated tests
 ```
-
-To add real hardware later, implement the `BearService` interface in `services/bear/HardwareBearService.ts` and export it from `services/bear/index.ts`. Screens depend only on that interface.
 
 ## Developer commands
 
 ```bash
 npm run typecheck   # TypeScript
-npm test            # Scheduling, adherence, and state tests
+npm test            # Logic, API client and state tests
 npx expo-doctor     # Project health
 ```
 

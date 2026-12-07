@@ -16,6 +16,8 @@ import { colors, spacing } from '@/constants/theme';
 import { useFeedback } from '@/contexts/FeedbackContext';
 import { useCareData } from '@/hooks/useCareData';
 import { useCareStore } from '@/stores/careStore';
+import { LiveConsent } from '@/components/live/LiveConsent';
+import { useIsLive } from '@/hooks/useLive';
 
 const SHARED = ['Dose times and status labels', 'Bear connection and battery status', 'Corrections and caregiver notes'];
 const NEVER_SHARED = ['Your voice recordings or their audio', 'Private text messages between family', 'Anything from a microphone'];
@@ -36,7 +38,7 @@ function BulletList({ icon, title, items }: { icon: IconName; title: string; ite
   );
 }
 
-export default function ConsentScreen() {
+function DemoConsentScreen() {
   const data = useCareData();
   const saveConsent = useCareStore((state) => state.saveConsent);
   const revokeConsent = useCareStore((state) => state.revokeConsent);
@@ -196,3 +198,9 @@ const styles = StyleSheet.create({
   clinic: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, flexWrap: 'wrap' },
   logHeader: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs, minHeight: 44 },
 });
+
+/** Shows the shared Yakap server data when signed in, and the offline demo otherwise. */
+export default function ConsentScreen() {
+  const live = useIsLive();
+  return live ? <LiveConsent /> : <DemoConsentScreen />;
+}

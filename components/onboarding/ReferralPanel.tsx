@@ -8,7 +8,6 @@ import { Card } from '@/components/ui/Card';
 import { TextField } from '@/components/ui/Fields';
 import { colors, spacing } from '@/constants/theme';
 import { useCareData } from '@/hooks/useCareData';
-import { authService } from '@/services/auth/authService';
 import { createDemoReferral, verifyReferralCode } from '@/services/referrals';
 import { useCareStore } from '@/stores/careStore';
 
@@ -24,14 +23,9 @@ export function ReferralPanel() {
     if (code.trim().length < 4) return setMessage('Please enter the full code.');
     setBusy(true);
     setMessage(undefined);
-    const result = await verifyReferralCode(code);
+    await verifyReferralCode(code);
     setBusy(false);
-    if (result.outcome === 'verified') setReferral(result.referral);
-    if (result.outcome === 'invalid') setMessage('Code not recognized. Please check with the clinic.');
-    if (result.outcome === 'offline') setMessage("Couldn't connect. Check your internet.");
-    if (result.outcome === 'no_backend') {
-      setMessage("Codes can't be verified in the demo.");
-    }
+    setMessage("Codes can't be verified in the offline demo, so no clinic was linked.");
   };
 
   if (referral) {
@@ -72,14 +66,12 @@ export function ReferralPanel() {
         placeholder="CLINIC-0000"
       />
       <Button
-        label={authService.isConfigured ? 'Verify code' : 'Check code'}
+        label="Check code"
         variant="secondary"
         onPress={() => void verify()}
         loading={busy}
       />
-      {!authService.isConfigured ? (
-        <Button compact variant="ghost" icon="play-circle" label="Use a demo code" onPress={() => setReferral(createDemoReferral())} />
-      ) : null}
+      <Button compact variant="ghost" icon="play-circle" label="Use a demo code" onPress={() => setReferral(createDemoReferral())} />
     </View>
   );
 }

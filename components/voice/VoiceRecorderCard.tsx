@@ -15,10 +15,11 @@ import { PressableScale } from '@/components/ui/PressableScale';
 import { MAX_RECORDING_MS, MAX_SAVED_RECORDINGS } from '@/constants/defaults';
 import { colors, radii, shadows, spacing } from '@/constants/theme';
 import { useFeedback } from '@/contexts/FeedbackContext';
-import { useActiveDoseOptions, useCareData } from '@/hooks/useCareData';
+import { useActiveDoseOptions, useCareData, type DoseOption } from '@/hooks/useCareData';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
 import { usePlayback } from '@/hooks/useServices';
 import { useVoiceRecorder } from '@/hooks/useVoiceRecorder';
+import { errorMessage } from '@/lib/api/client';
 import { persistVoiceFile } from '@/services/audio/voiceFiles';
 import { PREVIEW_ID, voicePlayback } from '@/services/audio/voicePlayback';
 import { useCareStore } from '@/stores/careStore';
@@ -62,19 +63,36 @@ function RecordButton({ recording, onPress, disabled }: { recording: boolean; on
   );
 }
 
+export interface FinishedTake {
+  uri: string;
+  durationMs: number;
+  name: string;
+  scheduleIds: string[];
+}
+
 export function VoiceRecorderCard({
   onSaved,
   onUnsavedChange,
   showMascot = true,
+  saveTake,
+  doseOptions: doseOptionsOverride,
+  maxReached,
 }: {
   onSaved?: () => void;
   showMascot?: boolean;
   /** Reports whether a finished take is waiting to be saved. */
   onUnsavedChange?: (hasUnsavedTake: boolean) => void;
+  /** Saves the take somewhere else, such as the Yakap server. Without it, the take is saved on this phone. */
+  saveTake?: (take: FinishedTake) => Promise<void>;
+  /** Dose times the take can be assigned to, when they come from somewhere other than the demo plan. */
+  doseOptions?: DoseOption[];
+  /** Overrides the phone's own limit on saved messages. */
+  maxReached?: boolean;
 }) {
   const data = useCareData();
   const addRecording = useCareStore((state) => state.addRecording);
-  const doseOptions = useActiveDoseOptions();
+  const localDoseOptions = useActiveDoseOptions();
+  const doseOptions = doseOptionsOverride ?? localDoseOptions;
   const playback = usePlayback();
   const { toast } = useFeedback();
   const recorder = useVoiceRecorder();
@@ -87,7 +105,7 @@ export function VoiceRecorderCard({
 
   useFocusEffect(useCallback(() => () => handleBlur(), [handleBlur]));
 
-  const isFull = data.recordings.length >= MAX_SAVED_RECORDINGS;
+  const isFull = maxReached ?? data.recordings.length >= MAX_SAVED_RECORDINGS;
   const isRecording = recorder.phase === 'recording';
   const isRecorded = recorder.phase === 'recorded' && Boolean(recorder.tempUri);
   useEffect(() => {
@@ -105,20 +123,26 @@ export function VoiceRecorderCard({
     setSaving(true);
     voicePlayback.stop();
     try {
-      const id = createId();
-      const fileName = await persistVoiceFile(recorder.tempUri, id);
-      const stamp = new Date().toISOString();
-      addRecording(
-        { id, name: name.trim(), fileName, durationMs: recorder.durationMs, createdAt: stamp, updatedAt: stamp },
-        assigned,
-      );
-      recorder.markSaved();
+      if (saveTake) {
+        await saveTake({ uri: recorder.tempUri, durationMs: recorder.durationMs, name: name.trim(), scheduleIds: assigned });
+        // The server has its own copy now, so the temporary file can go.
+        recorder.reset();
+      } else {
+        const id = createId();
+        const fileName = await persistVoiceFile(recorder.tempUri, id);
+        const stamp = new Date().toISOString();
+        addRecording(
+          { id, name: name.trim(), fileName, durationMs: recorder.durationMs, createdAt: stamp, updatedAt: stamp },
+          assigned,
+        );
+        recorder.markSaved();
+      }
       setName('');
       setAssigned([]);
       toast('Message saved.');
       onSaved?.();
-    } catch {
-      toast("Couldn't save. Check your storage and try again.", 'error');
+    } catch (error) {
+      toast(saveTake ? errorMessage(error) : "Couldn't save. Check your storage and try again.", 'error');
     } finally {
       setSaving(false);
     }

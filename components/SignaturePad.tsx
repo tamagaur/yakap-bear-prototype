@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react';
+import { useMemo, useRef, useState, type ComponentRef, type RefObject } from 'react';
 import { PanResponder, StyleSheet, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
@@ -8,14 +8,35 @@ import { colors, radii, spacing } from '@/constants/theme';
 
 const HEIGHT = 130;
 
+export type SignatureSvg = ComponentRef<typeof Svg>;
+
+/** The drawn signature as a PNG data URL, which the Yakap server stores with a consent. */
+export function signaturePng(ref: RefObject<SignatureSvg | null>): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const svg = ref.current as unknown as { toDataURL?: (callback: (base64: string) => void) => void } | null;
+    if (!svg?.toDataURL) {
+      reject(new Error('Signatures can only be saved from the phone app.'));
+      return;
+    }
+    const timer = setTimeout(() => reject(new Error('The signature could not be saved. Please try again.')), 5000);
+    svg.toDataURL((base64) => {
+      clearTimeout(timer);
+      resolve(base64.startsWith('data:') ? base64 : `data:image/png;base64,${base64}`);
+    });
+  });
+}
+
 export function SignaturePad({
   value,
   onChange,
   onDrawingChange,
+  svgRef,
 }: {
   value: string;
   onChange: (path: string) => void;
   onDrawingChange?: (drawing: boolean) => void;
+  /** Lets the screen export the signature as an image. */
+  svgRef?: RefObject<SignatureSvg | null>;
 }) {
   const [draft, setDraft] = useState('');
   const pathRef = useRef('');
@@ -64,7 +85,7 @@ export function SignaturePad({
         accessibilityLabel="Signature area. Draw your signature with your finger."
         style={styles.pad}
       >
-        <Svg width="100%" height={HEIGHT} pointerEvents="none">
+        <Svg ref={svgRef} width="100%" height={HEIGHT} pointerEvents="none">
           {combined ? <Path d={combined} stroke={colors.text} strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round" fill="none" /> : null}
         </Svg>
         {!combined ? (

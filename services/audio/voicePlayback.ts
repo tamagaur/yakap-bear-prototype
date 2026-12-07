@@ -185,6 +185,30 @@ class VoicePlayback {
     await this.play(recording);
   }
 
+  /**
+   * Plays audio that first has to be fetched, such as a recording stored on the Yakap server.
+   * The loading state shows while the file downloads.
+   */
+  async toggleRemote(id: string, expectedDurationMs: number, resolveUri: () => Promise<string>) {
+    const { recordingId, status } = this.snapshot;
+    if (recordingId === id && status === 'playing') return this.pause();
+    if (recordingId === id && status === 'paused') return this.resume();
+    if (recordingId === id && status === 'loading') return;
+    this.stopChime();
+    this.release();
+    this.snapshot = { ...IDLE, recordingId: id, status: 'loading', durationMs: expectedDurationMs };
+    this.listeners.forEach((listener) => listener());
+    try {
+      const uri = await resolveUri();
+      if (this.snapshot.recordingId !== id || this.snapshot.status !== 'loading') return;
+      await this.playUri(id, uri, expectedDurationMs);
+    } catch (error) {
+      if (this.snapshot.recordingId === id) {
+        this.fail(id, error instanceof Error && error.message ? error.message : DAMAGED_AUDIO_MESSAGE);
+      }
+    }
+  }
+
   async togglePreview(uri: string, durationMs: number) {
     const { recordingId, status } = this.snapshot;
     if (recordingId === PREVIEW_ID && status === 'playing') return this.pause();

@@ -13,6 +13,8 @@ import { Screen, ScreenHeader } from '@/components/ui/Screen';
 import { colors, spacing } from '@/constants/theme';
 import { useFeedback } from '@/contexts/FeedbackContext';
 import { useCareData } from '@/hooks/useCareData';
+import { useIsLive } from '@/hooks/useLive';
+import { useLiveStore } from '@/stores/liveStore';
 import { useCareStore } from '@/stores/careStore';
 import { displayPhone } from '@/utils/phone';
 
@@ -54,13 +56,19 @@ function NumberCard({
 
 export default function UrgentHelpScreen() {
   const data = useCareData();
+  const live = useIsLive();
+  const liveContacts = useLiveStore((state) => state.contacts);
+  const livePatientName = useLiveStore((state) => state.patients.find((patient) => patient.id === state.patientId)?.nickname);
+  const contacts = live
+    ? liveContacts.map((contact) => ({ id: contact.id, name: contact.name, relationship: contact.relationship, phone: contact.phone }))
+    : data.contacts;
   const updateSettings = useCareStore((state) => state.updateSettings);
   const { toast } = useFeedback();
   const [editing, setEditing] = useState<NumberKey | null>(null);
   const [draft, setDraft] = useState('');
   const [error, setError] = useState<string>();
 
-  const recipient = data.recipient?.preferredName ?? 'your loved one';
+  const recipient = (live ? livePatientName : data.recipient?.preferredName) ?? 'your loved one';
 
   const call = (number: string) => {
     Linking.openURL(`tel:${number.replace(/\s/g, '')}`).catch(() => toast('This device cannot place calls.', 'error'));
@@ -113,7 +121,7 @@ export default function UrgentHelpScreen() {
         onEdit={() => openEditor('clinicNumber')}
       />
 
-      {data.contacts.map((contact) => (
+      {contacts.map((contact) => (
         <NumberCard
           key={contact.id}
           icon="user"

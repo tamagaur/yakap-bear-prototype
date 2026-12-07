@@ -1,6 +1,6 @@
 import { format } from 'date-fns';
 import { useFocusEffect } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { AppText } from '@/components/ui/AppText';
@@ -12,14 +12,17 @@ import { Screen, ScreenHeader } from '@/components/ui/Screen';
 import { colors, spacing } from '@/constants/theme';
 import { useFeedback } from '@/contexts/FeedbackContext';
 import { useCareData } from '@/hooks/useCareData';
+import { useIsLive } from '@/hooks/useLive';
 import {
   openDeviceSettings,
   requestNotificationPermission,
   sendTestNotification,
   syncDoseNotifications,
+  syncLiveReminders,
   type NotificationSyncResult,
 } from '@/services/notifications';
 import { useCareStore } from '@/stores/careStore';
+import { useLiveStore } from '@/stores/liveStore';
 
 const minuteOptions = (values: number[]) => values.map((value) => ({ value: String(value), label: `${value} minutes` }));
 
@@ -29,14 +32,29 @@ export default function RemindersScreen() {
   const { toast } = useFeedback();
   const { settings } = data;
   const [sync, setSync] = useState<NotificationSyncResult | null>(null);
+  const live = useIsLive();
 
   const refresh = useCallback(() => {
-    syncDoseNotifications(useCareStore.getState().data)
-      .then(setSync)
-      .catch(() => setSync(null));
-  }, []);
+    const run = live
+      ? (() => {
+          const { schedules, patients, patientId, today } = useLiveStore.getState();
+          const patient = patients.find((item) => item.id === patientId);
+          return syncLiveReminders({
+            schedules,
+            patientName: patient?.nickname ?? 'your loved one',
+            away: today?.awayNow ?? false,
+            settings: useCareStore.getState().data.settings,
+          });
+        })()
+      : syncDoseNotifications(useCareStore.getState().data);
+    run.then(setSync).catch(() => setSync(null));
+  }, [live]);
 
   useFocusEffect(refresh);
+  // Live reminders are rebuilt here when a preference changes.
+  useEffect(() => {
+    if (live) refresh();
+  }, [live, refresh, settings.notificationsEnabled, settings.showMedicationNameInNotifications]);
 
   const allow = async () => {
     const permission = await requestNotificationPermission();
@@ -70,9 +88,13 @@ export default function RemindersScreen() {
         {permission === 'granted' ? (
           <>
             <AppText variant="small" color={colors.textMuted}>
-              {sync && sync.scheduled > 0 && sync.lastReminderAt
-                ? `${sync.scheduled} reminders are set through ${format(sync.lastReminderAt, 'MMM d')}. Open the app at least every two weeks to keep them going.`
-                : 'No reminders are waiting right now.'}
+              {live
+                ? sync && sync.scheduled > 0
+                  ? `${sync.scheduled} daily reminder${sync.scheduled === 1 ? ' is' : 's are'} set on this phone, as a backup to the bear.`
+                  : 'No reminders are set on this phone right now.'
+                : sync && sync.scheduled > 0 && sync.lastReminderAt
+                  ? `${sync.scheduled} reminders are set through ${format(sync.lastReminderAt, 'MMM d')}. Open the app at least every two weeks to keep them going.`
+                  : 'No reminders are waiting right now.'}
             </AppText>
             <Button compact variant="secondary" icon="bell" label="Send a test reminder" onPress={() => void test()} />
           </>
@@ -95,14 +117,16 @@ export default function RemindersScreen() {
           value={settings.notificationsEnabled}
           onChange={(notificationsEnabled) => updateSettings({ notificationsEnabled })}
         />
-        <Divider />
-        <ToggleRow
-          label="Follow-up reminder"
-          description="Remind again if a dose is still unconfirmed."
-          value={settings.followUpEnabled}
-          onChange={(followUpEnabled) => updateSettings({ followUpEnabled })}
-        />
-        {settings.followUpEnabled ? (
+        {live ? null : <Divider />}
+        {live ? null : (
+          <ToggleRow
+            label="Follow-up reminder"
+            description="Remind again if a dose is still unconfirmed."
+            value={settings.followUpEnabled}
+            onChange={(followUpEnabled) => updateSettings({ followUpEnabled })}
+          />
+        )}
+        {settings.followUpEnabled && !live ? (
           <SelectField
             label="Follow up after"
             value={String(settings.followUpMinutes)}
@@ -117,13 +141,17 @@ export default function RemindersScreen() {
           value={settings.showMedicationNameInNotifications}
           onChange={(showMedicationNameInNotifications) => updateSettings({ showMedicationNameInNotifications })}
         />
-        <Divider />
-        <ToggleRow
-          label="Play voice automatically"
-          description="Play the assigned message when a reminder opens."
-          value={settings.autoPlayVoice}
-          onChange={(autoPlayVoice) => updateSettings({ autoPlayVoice })}
-        />
+        {live ? null : (
+          <>
+            <Divider />
+            <ToggleRow
+              label="Play voice automatically"
+              description="Play the assigned message when a reminder opens."
+              value={settings.autoPlayVoice}
+              onChange={(autoPlayVoice) => updateSettings({ autoPlayVoice })}
+            />
+          </>
+        )}
         <Divider />
         <ToggleRow
           label="Gentle vibrations"
@@ -133,6 +161,14 @@ export default function RemindersScreen() {
         />
       </Card>
 
+      {live ? (
+        <Notice
+          icon="info"
+          message="On-time and late windows are set for each dose time on the Schedule tab. Missed-dose texts are sent by the Yakap server."
+        />
+      ) : null}
+
+      {live ? null : (
       <Card style={styles.block}>
         <AppText variant="h3">Dose timing labels</AppText>
         <AppText variant="small" color={colors.textMuted}>
@@ -157,7 +193,9 @@ export default function RemindersScreen() {
           onChange={(value) => updateSettings({ lateWindowMinutes: Number(value) })}
         />
       </Card>
+      )}
 
+      {live ? null : (
       <Card style={styles.block}>
         <AppText variant="h3">Smart family alerts</AppText>
         <ToggleRow
@@ -179,6 +217,7 @@ export default function RemindersScreen() {
           message="Texts open in your messages app for you to send. Automatic family alerts would need a backend service and are not active."
         />
       </Card>
+      )}
     </Screen>
   );
 }

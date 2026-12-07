@@ -2,6 +2,7 @@ import { router } from 'expo-router';
 import type { ReactNode } from 'react';
 import {
   KeyboardAvoidingView,
+  RefreshControl,
   ScrollView,
   StyleSheet,
   View,
@@ -26,9 +27,22 @@ interface ScreenProps {
   /** Set to false while a gesture such as a signature is in progress. */
   scrollEnabled?: boolean;
   contentStyle?: StyleProp<ViewStyle>;
+  /** Adds pull-to-refresh, for screens that show information from the server. */
+  onRefresh?: () => void;
+  refreshing?: boolean;
 }
 
-export function Screen({ children, header, footer, tabbed, scroll = true, scrollEnabled = true, contentStyle }: ScreenProps) {
+export function Screen({
+  children,
+  header,
+  footer,
+  tabbed,
+  scroll = true,
+  scrollEnabled = true,
+  contentStyle,
+  onRefresh,
+  refreshing = false,
+}: ScreenProps) {
   const insets = useSafeAreaInsets();
   const bottomPadding = tabbed ? TAB_BAR_CLEARANCE + insets.bottom : footer ? spacing.md : insets.bottom + spacing.xl;
 
@@ -42,6 +56,16 @@ export function Screen({ children, header, footer, tabbed, scroll = true, scroll
         <ScrollView
           style={styles.flex}
           scrollEnabled={scrollEnabled}
+          refreshControl={
+            onRefresh ? (
+              <RefreshControl
+                refreshing={refreshing}
+                onRefresh={onRefresh}
+                tintColor={colors.primary}
+                colors={[colors.primary]}
+              />
+            ) : undefined
+          }
           contentContainerStyle={[styles.content, { paddingBottom: bottomPadding }, contentStyle]}
           keyboardShouldPersistTaps="handled"
           keyboardDismissMode="on-drag"

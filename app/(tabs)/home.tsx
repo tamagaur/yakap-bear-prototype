@@ -29,6 +29,8 @@ import { useNow } from '@/hooks/useNow';
 import { useBear } from '@/hooks/useServices';
 import type { DoseOccurrence } from '@/types/models';
 import { describeCountdown, describeDay, formatTime, getGreeting, toDateKey } from '@/utils/schedule';
+import { LiveHome } from '@/components/live/LiveHome';
+import { useIsLive } from '@/hooks/useLive';
 
 function QuickAction({ icon, label, onPress }: { icon: IconName; label: string; onPress: () => void }) {
   return (
@@ -107,7 +109,7 @@ function NextDoseCard({
   );
 }
 
-export default function HomeScreen() {
+function DemoHomeScreen() {
   const data = useCareData();
   const now = useNow(20_000);
   const bear = useBear();
@@ -335,3 +337,9 @@ const styles = StyleSheet.create({
   activityDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.coral },
   disclaimer: { marginTop: spacing.xs },
 });
+
+/** Shows the shared Yakap server data when signed in, and the offline demo otherwise. */
+export default function HomeScreen() {
+  const live = useIsLive();
+  return live ? <LiveHome /> : <DemoHomeScreen />;
+}

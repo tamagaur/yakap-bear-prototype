@@ -24,6 +24,8 @@ import { bearService } from '@/services/bear';
 import { useCareStore } from '@/stores/careStore';
 import type { VoiceRecording } from '@/types/models';
 import { formatDuration } from '@/utils/doseText';
+import { LiveVoice } from '@/components/live/LiveVoice';
+import { useIsLive } from '@/hooks/useLive';
 
 function RecordingRow({
   recording,
@@ -72,7 +74,7 @@ function RecordingRow({
   );
 }
 
-export default function VoiceScreen() {
+function DemoVoiceScreen() {
   const data = useCareData();
   const bear = useBear();
   const doseOptions = useActiveDoseOptions();
@@ -259,3 +261,9 @@ const styles = StyleSheet.create({
   more: { width: TOUCH_TARGET, height: TOUCH_TARGET, alignItems: 'center', justifyContent: 'center' },
   demoTag: { alignItems: 'center' },
 });
+
+/** Shows the shared Yakap server data when signed in, and the offline demo otherwise. */
+export default function VoiceScreen() {
+  const live = useIsLive();
+  return live ? <LiveVoice /> : <DemoVoiceScreen />;
+}

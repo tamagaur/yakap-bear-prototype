@@ -17,6 +17,8 @@ import { useBear } from '@/hooks/useServices';
 import { useCareStore } from '@/stores/careStore';
 import { useSessionStore } from '@/stores/sessionStore';
 import { isAwayActive } from '@/utils/notificationPlan';
+import { LiveSettings } from '@/components/live/LiveSettings';
+import { useIsLive } from '@/hooks/useLive';
 
 function Group({ title, children }: { title: string; children: React.ReactNode }) {
   return (
@@ -37,7 +39,7 @@ const initialsOf = (name: string) =>
     .map((part) => part[0]?.toUpperCase())
     .join('');
 
-export default function SettingsScreen() {
+function DemoSettingsScreen() {
   const data = useCareData();
   const bear = useBear();
   const session = useSessionStore((state) => state.session);
@@ -204,3 +206,9 @@ const styles = StyleSheet.create({
   },
   learn: { alignSelf: 'flex-start', marginLeft: 40 },
 });
+
+/** Shows the shared Yakap server data when signed in, and the offline demo otherwise. */
+export default function SettingsScreen() {
+  const live = useIsLive();
+  return live ? <LiveSettings /> : <DemoSettingsScreen />;
+}

@@ -31,9 +31,9 @@ export default function WelcomeScreen() {
       </FadeIn>
 
       <FadeIn delay={140} style={styles.actions}>
-        <Button label="Try the demo" icon="play-circle" onPress={() => setDemoOpen(true)} />
-        <Button label="Sign in" variant="secondary" onPress={() => router.push('/login')} />
-        <Button label="Create account" variant="ghost" onPress={() => router.push('/signup')} />
+        <Button label="Sign in" icon="log-in" onPress={() => router.push('/login')} />
+        <Button label="Create account" variant="secondary" onPress={() => router.push('/signup')} />
+        <Button label="Try the offline demo" variant="ghost" icon="play-circle" onPress={() => setDemoOpen(true)} />
       </FadeIn>
 
       <DemoEntrySheet visible={demoOpen} onClose={() => setDemoOpen(false)} />

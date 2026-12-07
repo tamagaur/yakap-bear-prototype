@@ -13,6 +13,8 @@ import { useFeedback } from '@/contexts/FeedbackContext';
 import { useCareData } from '@/hooks/useCareData';
 import { useCareStore } from '@/stores/careStore';
 import { isAwayActive } from '@/utils/notificationPlan';
+import { LiveAway } from '@/components/live/LiveAway';
+import { useIsLive } from '@/hooks/useLive';
 
 const CHANGES: { icon: IconName; text: string }[] = [
   { icon: 'bell-off', text: 'Phone reminders pause' },
@@ -21,7 +23,7 @@ const CHANGES: { icon: IconName; text: string }[] = [
   { icon: 'check-circle', text: 'You can still confirm doses' },
 ];
 
-export default function AwayModeScreen() {
+function DemoAwayModeScreen() {
   const data = useCareData();
   const setAwayMode = useCareStore((state) => state.setAwayMode);
   const { confirm, toast } = useFeedback();
@@ -100,3 +102,9 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   period: { gap: spacing.xs },
 });
+
+/** Shows the shared Yakap server data when signed in, and the offline demo otherwise. */
+export default function AwayModeScreen() {
+  const live = useIsLive();
+  return live ? <LiveAway /> : <DemoAwayModeScreen />;
+}
