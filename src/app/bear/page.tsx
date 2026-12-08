@@ -180,7 +180,7 @@ function BearSimulator() {
                     <span className="text-muted">{HEART_LIGHT[view.led].meaning}</span>
                   </p>
                   <span className="rounded-full bg-paper/90 px-3.5 py-1.5 text-body-sm font-semibold text-cocoa-700 shadow-card ring-1 ring-line/60">
-                    Cover: {species === "bear" ? "Yakap Bear" : species === "dog" ? "Dog (Year 2)" : "Cat (Year 2)"} · shared pod
+                    Cover: {species === "bear" ? "Yakap Bear" : species === "dog" ? "Dog cover (expansion)" : "Cat cover (expansion)"} · shared pod
                   </span>
                 </div>
 

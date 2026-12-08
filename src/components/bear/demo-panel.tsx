@@ -34,9 +34,9 @@ import { LOW_BATTERY_PCT } from "@/lib/dose-rules";
 import { WEEKDAYS_LONG, formatTime, manilaWeekday } from "@/lib/time";
 
 const COVERS: { id: CompanionSpecies; label: string }[] = [
-  { id: "bear", label: "Bear (Launch)" },
-  { id: "dog", label: "Dog cover" },
-  { id: "cat", label: "Cat cover" },
+  { id: "bear", label: "Bear" },
+  { id: "dog", label: "Dog" },
+  { id: "cat", label: "Cat" },
 ];
 
 const KIND: Record<ConsoleKind, { label: string; text: string; badge: string; icon: ReactNode }> = {
@@ -358,7 +358,8 @@ export function DemoPanel({
               ))}
             </div>
             <p className="mt-1.5 text-body-sm text-muted">
-              Year 2 roadmap: Dog &amp; Cat washable covers fit around the exact same Yakap electronics pod.
+              Future expansion: Additional washable companion covers (such as Dog &amp; Cat) fit around the exact same
+              Yakap electronics pod.
             </p>
           </div>
         )}
