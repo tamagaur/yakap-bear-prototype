@@ -1,0 +1,22 @@
+# Exclude backend, local build artifacts, docs, and secrets from Vercel CLI uploads.
+backend
+backend/
+Instructions
+Instructions/
+docs
+docs/
+tests
+tests/
+.local
+.local/
+.next
+.next/
+node_modules
+node_modules/
+.git
+.env
+.env*
+*.tsbuildinfo
+coverage
+test-results
+playwright-report

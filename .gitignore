@@ -47,3 +47,5 @@ next-env.d.ts
 # rust build output
 /backend/target/
 /backend/target-test/
+
+.vercel
