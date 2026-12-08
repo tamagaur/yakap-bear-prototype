@@ -27,13 +27,8 @@ export function BearMark({ className }: { className?: string }) {
 
 export function LogoMark({ className }: { className?: string }) {
   return (
-    <span
-      className={clsx(
-        "grid shrink-0 place-items-center overflow-hidden rounded-xl bg-white p-0.5 ring-1 ring-cocoa-200/80 shadow-xs",
-        className ?? "size-10",
-      )}
-    >
-      <Image src="/yakap-logo.jpg" alt="" width={44} height={44} className="size-full object-contain" priority />
+    <span className={clsx("grid shrink-0 place-items-center", className ?? "size-11")}>
+      <Image src="/yakap-logo.png" alt="" width={48} height={48} className="size-full object-contain" priority />
     </span>
   );
 }
@@ -51,7 +46,7 @@ export function Logo({
 }) {
   return (
     <Link href={href} className={clsx("inline-flex items-center gap-3 rounded-xl", className)}>
-      <LogoMark className={clsx("size-10", tone === "light" && "ring-white/25")} />
+      <LogoMark className="size-11" />
       <span className="leading-tight">
         <span className={clsx("font-display block text-[19px] font-bold", tone === "dark" ? "text-cocoa" : "text-white")}>
           Yakap Bear
