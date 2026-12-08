@@ -1,6 +1,8 @@
-# Exclude backend, local build artifacts, docs, and secrets from Vercel CLI uploads.
+# Exclude backend, mobile app, local build artifacts, docs, and secrets from Vercel CLI uploads.
 backend
 backend/
+mobile
+mobile/
 Instructions
 Instructions/
 docs
